@@ -16,4 +16,4 @@ Blur validators stay quiet until `handleBlur`. Number inputs need `v-model.numbe
 
 Stale async errors are dropped when Core aborts that attempt. `reset` aborts controllers that are already on the field. A validator that ignores its `signal` can still resolve. Check `signal.aborted` before returning an error.
 
-If TypeScript rejects a field path, the path is not a key of `defaultValues`. Dynamic names can be passed through `useField({ form, name })` when the name is a string that changes at runtime.
+If TypeScript rejects a field path, the path is not a key of `defaultValues`. Pass a name that changes at runtime in a getter: `useField(form, () => props.name)`.
