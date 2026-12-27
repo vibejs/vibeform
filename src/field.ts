@@ -155,7 +155,7 @@ export function useField<
     TOnServer,
     TSubmitMeta
   >,
-  name: TName,
+  name: MaybeRefOrGetter<TName>,
   options?: FieldBindings<DeepValue<TFormData, TName>>,
 ): VibeField<DeepValue<TFormData, TName>>;
 export function useField<
@@ -197,16 +197,24 @@ export function useField(
   options: MaybeRefOrGetter<{ name: string; form?: object }>,
 ): VibeField<unknown>;
 /** Mounts one field. Bind `v-model` to `field.value` and `@blur` to `field.handleBlur`. */
-// Field values are invariant, so the implementation return cannot name every overload's value type.
-// oxlint-disable-next-line typescript/no-explicit-any
-export function useField(formOrOptions: object, name?: string, extra?: object): any {
+export function useField(
+  formOrOptions: object,
+  name?: MaybeRefOrGetter<string>,
+  extra?: object,
+  // Field values are invariant, so the implementation return cannot name every overload's value type.
+  // oxlint-disable-next-line typescript/no-explicit-any
+): any {
   assertScope("useField");
   const group = injectIfCurrent(groupKey);
   const contextForm = injectIfCurrent(formKey);
   const source: MaybeRefOrGetter<FieldSource> =
-    typeof name === "string"
-      ? { ...(extra as FieldSource | undefined), form: formOrOptions as AnyFormApi, name }
-      : (formOrOptions as MaybeRefOrGetter<FieldSource>);
+    name === undefined
+      ? (formOrOptions as MaybeRefOrGetter<FieldSource>)
+      : () => ({
+          ...(extra as FieldSource | undefined),
+          form: formOrOptions as AnyFormApi,
+          name: toValue(name),
+        });
   const read = (): FieldSource & { form: AnyFormApi; name: string } => {
     const options = toValue(source);
     const form = options.form ?? group?.form ?? contextForm;
@@ -230,6 +238,8 @@ export function useField(formOrOptions: object, name?: string, extra?: object): 
         stop();
         fieldApi.update(coreOptions(next));
         stop = fieldApi.mount();
+        // Core reads the state of the new name only after a change in the form.
+        fieldApi.setMeta((meta) => ({ ...meta }));
       } else {
         fieldApi.update(coreOptions(next));
       }
@@ -242,6 +252,7 @@ export function useField(formOrOptions: object, name?: string, extra?: object): 
     get() {
       if (mode === "array") {
         void selected.arrayVersion.value;
+        void nameRef.value;
         return fieldApi.state.value;
       }
       return selected.value.value;

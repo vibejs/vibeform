@@ -28,7 +28,7 @@ Checkbox and radio models stay booleans, strings, arrays or sets, matching Vibe'
 
 ## Nested paths and arrays
 
-`useField(form, 'address.city')` addresses a nested property. `useFieldArray(form, 'lines')` exposes `push`, `remove`, `insert`, `move`, `swap` and `replace`. Those are Core operations, so item meta moves with the item. Read `lines.items` in the template. Child inputs should use `useField(form, 'lines[0].sku')` when each row is its own component. The array field itself subscribes to Core's array version, so a keystroke in one row does not rebuild the array subscription.
+`useField(form, 'address.city')` addresses a nested property. `useFieldArray(form, 'lines')` exposes `push`, `remove`, `insert`, `move`, `swap` and `replace`. Those are Core operations, so item meta moves with the item. Read `lines.items` in the template. When each row is its own component, give `useField` the name in a getter: ``useField(form, () => `lines[${props.index}].sku`)``. The index of a row changes when a row above it is removed, and a plain string keeps the old one. The array field itself subscribes to Core's array version, so a keystroke in one row does not rebuild the array subscription.
 
 `useFieldGroup(form, 'address')` lets a child call `useField({ name: 'city' })` and register `address.city`. Pass `form` explicitly on a child field to keep an absolute path. `useFormGroup` adds Core's group validators on top of that prefix.
 

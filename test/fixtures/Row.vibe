@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { useFieldArray } from '../../src/array.ts';
+import { useFormContext } from '../../src/context.ts';
+import { useField } from '../../src/field.ts';
+
+const props = defineProps<{ index: number }>();
+const form = useFormContext<{ lines: { id: string; sku: string; tags: string[] }[] }>();
+const sku = useField(form, () => `lines[${props.index}].sku`);
+const tags = useFieldArray(form, () => `lines[${props.index}].tags`);
+</script>
+
+<template>
+  <li>
+    <input v-model="sku.value" />
+    <button type="button" @click="tags.push('new')">{{ tags.items.join('+') }}</button>
+  </li>
+</template>

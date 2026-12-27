@@ -213,6 +213,27 @@ describe("fields, arrays and groups", () => {
     expect(session.value.form.getFieldValue("subtitle")).toBe("kept");
   });
 
+  it("shows and changes the field that the name points to now", async () => {
+    const tab = ref<"home" | "work">("home");
+    const session = run(() => {
+      const form = useForm({ defaultValues: { home: ["1"], work: ["2"] } });
+      return {
+        work: useFieldArray(form, "work"),
+        phones: useFieldArray(form, () => tab.value),
+        first: useField(form, () => `${tab.value}[0]` as const),
+      };
+    });
+    const { work, phones, first } = session.value;
+    expect([phones.items, first.value]).toEqual([["1"], "1"]);
+    tab.value = "work";
+    expect([phones.items, first.value]).toEqual([["2"], "2"]);
+    await phones.push("3");
+    expect(work.items).toEqual(["2", "3"]);
+    tab.value = "home";
+    expect([phones.items, first.value]).toEqual([["1"], "1"]);
+    session.stop();
+  });
+
   it("prefixes nested fields and validates a form group", async () => {
     const name = ref("address");
     const session = run(() => {
