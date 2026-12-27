@@ -1,8 +1,10 @@
-import { nextTick } from "@usevibejs/ui";
+import { createApp, hydrate, nextTick } from "@usevibejs/ui";
+import { renderToStringAsync } from "@usevibejs/ui/server";
 import { mount } from "@usevibejs/ui/testing";
 import { expect, it } from "vitest";
 import ServerForm from "../examples/gallery/src/ServerForm.vibe";
 import { focusField, focusFirstInvalid } from "../src/focus.ts";
+import ServerPage from "./fixtures/ServerPage.vibe";
 import Shell from "./fixtures/Shell.vibe";
 import VibecnFields from "./fixtures/VibecnFields.vibe";
 
@@ -92,4 +94,27 @@ it("submits the server example again after the correction", async () => {
   form.dispatchEvent(new Event("submit"));
   await expect.poll(() => text("status")).toBe("Account created");
   view.unmount();
+});
+
+it("continues in the browser with a form that the server rendered", async () => {
+  const template = '<html><head></head><body><div id="app"></div></body></html>';
+  const html = await renderToStringAsync(createApp(ServerPage), { template });
+  const page = new DOMParser().parseFromString(html, "text/html");
+  document.body.innerHTML = page.body.innerHTML;
+  const input = document.querySelector("input")!;
+  const app = createApp(ServerPage);
+  hydrate(app, "#app");
+  input.value = "ada";
+  input.dispatchEvent(new Event("input"));
+  input.dispatchEvent(new Event("blur"));
+  await nextTick();
+  // The browser gives the form another id than the server. All references follow it.
+  expect(document.querySelector("label")!.control).toBe(input);
+  const described = input.getAttribute("aria-describedby")!.split(" ");
+  expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual([
+    "We never share it.",
+    "Enter an email",
+  ]);
+  app.unmount();
+  document.body.innerHTML = "";
 });

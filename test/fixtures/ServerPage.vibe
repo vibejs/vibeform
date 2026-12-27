@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { controlIds, controlProps } from '../../src/a11y.ts';
+import { useField } from '../../src/field.ts';
+import { useForm } from '../../src/form.ts';
+
+const form = useForm({ defaultValues: { email: '' }, onSubmit: ({ value }) => value });
+const email = useField(form, 'email', { validators: { onBlur: ({ value }) => (value.includes('@') ? undefined : 'Enter an email') } });
+const ids = controlIds(`${form.formId}-email`);
+</script>
+
+<template>
+  <form @submit="form.submit">
+    <label :for="ids.input">Email</label>
+    <input v-model="email.value" v-bind="controlProps(email, ids, { described: true })" @blur="email.handleBlur" />
+    <p :id="ids.description">We never share it.</p>
+    <p :id="ids.error" role="alert">{{ email.error }}</p>
+  </form>
+</template>
