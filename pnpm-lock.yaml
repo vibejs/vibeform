@@ -210,6 +210,9 @@ catalogs:
     '@usevibejs/compiler':
       specifier: 0.1.0
       version: 0.1.0
+    '@usevibejs/contract':
+      specifier: 0.1.0
+      version: 0.1.0
     '@usevibejs/language-tools':
       specifier: 0.1.0
       version: 0.1.0
@@ -289,6 +292,9 @@ importers:
       '@usevibejs/compiler':
         specifier: 'catalog:'
         version: 0.1.0(@usevibejs/ui@0.1.0(vitest@5.0.5))(vite@8.3.4(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@usevibejs/contract':
+        specifier: 'catalog:'
+        version: 0.1.0
       '@usevibejs/language-tools':
         specifier: 'catalog:'
         version: 0.1.0(@usevibejs/ui@0.1.0(vitest@5.0.5))(vite@8.3.4(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -1054,6 +1060,9 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
 
@@ -1348,6 +1357,10 @@ packages:
         optional: true
       vite:
         optional: true
+
+  '@usevibejs/contract@0.1.0':
+    resolution: {integrity: sha512-rlw00D7FiGRMKts65tljkuCe1fkxq1SzBQ5jv0RgJRcQXub1LqgZAgxi2UJDPVXlvps3UP5uYJQ90i2GramHuA==}
+    engines: {node: ^24.15.0 || >=26}
 
   '@usevibejs/errors@0.1.0':
     resolution: {integrity: sha512-GZyeZCRMBNPvcVAEZAUHU0ft4vVlWXgrVNdecloCYs1IIUPC4kQXGimiOzi2dHvytyjBAw4QcOIMmnUI2tLRoA==}
@@ -2641,6 +2654,8 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
+  '@standard-schema/spec@1.1.0': {}
+
   '@tailwindcss/node@4.3.3':
     dependencies:
       '@jridgewell/remapping': 2.3.5
@@ -2827,6 +2842,11 @@ snapshots:
     optionalDependencies:
       '@usevibejs/ui': 0.1.0(vitest@5.0.5)
       vite: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
+
+  '@usevibejs/contract@0.1.0':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@usevibejs/errors': 0.1.0
 
   '@usevibejs/errors@0.1.0': {}
 
