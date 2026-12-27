@@ -6,15 +6,27 @@ export function errorMessages(error: unknown): string[] {
   return [];
 }
 
-/** Form-level errors, including a Standard Schema `{ form, fields }` payload's root messages. */
+/** Form-level errors, including the issues that a Standard Schema reports for the whole value. */
 export function formErrorMessages(errors: readonly unknown[]): string[] {
+  return unseenMessages(errors, () => true);
+}
+
+/** The messages that no mounted field shows. The issue of an unmounted field starts with its name. */
+export function unseenMessages(
+  errors: readonly unknown[],
+  isMounted: (field: string) => boolean,
+): string[] {
   return dedupe(
     errors.flatMap((error) => {
-      if (isFormSchemaError(error)) {
-        const root = error.form[""] ?? error.form.root;
-        return errorMessages(root);
-      }
-      return errorMessages(error);
+      if (!isRecord(error) || isIssue(error)) return errorMessages(error);
+      // A schema result lists the issues by field path. The path of the whole value is empty.
+      return Object.entries(isRecord(error.form) ? error.form : error).flatMap(
+        ([field, issues]) => {
+          const messages = errorMessages(issues);
+          if (!field) return messages;
+          return isMounted(field) ? [] : messages.map((message) => `${field}: ${message}`);
+        },
+      );
     }),
   );
 }
@@ -31,10 +43,6 @@ function isIssue(error: unknown): error is { message: string } {
     typeof error.message === "string" &&
     !("form" in error)
   );
-}
-
-function isFormSchemaError(error: unknown): error is { form: Record<string, unknown> } {
-  return typeof error === "object" && error !== null && "form" in error && isRecord(error.form);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

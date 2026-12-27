@@ -16,5 +16,6 @@ const lines = useFieldArray(form, 'lines');
     </div>
     <button type="button" @click="lines.push({ description: '', amount: 0 })">Add line</button>
     <p>Total {{ lines.items.reduce((sum, line) => sum + line.amount, 0) }}</p>
+    <p role="alert">{{ form.error }}</p>
   </form>
 </template>
