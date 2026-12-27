@@ -22,7 +22,7 @@ it("packs and runs in an independent consumer", () => {
   };
   expect(manifest.name).toBe("@usevibejs/form");
   expect(manifest.dependencies["@tanstack/form-core"]).toBe("1.33.5");
-  expect(manifest.peerDependencies["@usevibejs/ui"]).toBe("^0.1.0");
+  expect(manifest.peerDependencies["@usevibejs/ui"]).toBe("^0.2.0");
   expect(manifest.sideEffects).toBe(false);
   expect(JSON.stringify(manifest)).not.toMatch(/catalog:|workspace:|link:|file:|\/Users\//);
   const files = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" });
@@ -37,7 +37,7 @@ it("packs and runs in an independent consumer", () => {
     JSON.stringify({
       private: true,
       type: "module",
-      dependencies: { "@usevibejs/form": `file:${archive}`, "@usevibejs/ui": "0.1.0" },
+      dependencies: { "@usevibejs/form": `file:${archive}`, "@usevibejs/ui": "0.2.0" },
     }),
   );
   execFileSync("pnpm", ["install", "--ignore-scripts", "--config.minimumReleaseAge=0"], {

@@ -23,7 +23,7 @@
     "@usevibejs/language-tools": "catalog:",
     "@usevibejs/vibecn": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:ts-next",
+    "typescript": "catalog:",
     "vite": "catalog:"
   }
 }

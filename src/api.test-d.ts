@@ -29,10 +29,11 @@ useField(form, "missing");
 useFieldArray(form, "email");
 
 const body = z.object({ title: z.string(), due: z.string().optional() });
+const write = { access: "public", invalidates: [] } as const;
 const todos = defineContract("/todos", {
-  create: post("/", { body, response: body }),
-  update: patch("/:id", { body, response: body }),
-  finish: post("/:id/finish"),
+  create: post("/", { ...write, body, response: body }),
+  update: patch("/:id", { ...write, body, response: body }),
+  finish: post("/:id/finish", write),
 });
 const api = createClient({ todos }, { baseUrl: "/api" });
 const todo = useContractForm(todos.create, api.todos.create, { defaultValues: { title: "" } });

@@ -29,7 +29,9 @@ import * as z from 'zod';
 
 // In an app the contract is shared with the server, and the client has its own file.
 const Account = z.object({ email: z.email('Enter an email') });
-const accounts = defineContract('/accounts', { create: post('/', { body: Account, response: Account }) });
+const accounts = defineContract('/accounts', {
+  create: post('/', { access: 'public', invalidates: [], body: Account, response: Account }),
+});
 const api = createClient({ accounts }, { baseUrl: '/api' });
 
 const form = useContractForm(accounts.create, api.accounts.create, { defaultValues: { email: '' } });
@@ -56,7 +58,9 @@ import { useRouter } from "@usevibejs/ui/router";
 import * as z from "zod";
 
 const Todo = z.object({ title: z.string().min(1) });
-const todos = defineContract("/todos", { update: patch("/:id", { body: Todo, response: Todo }) });
+const todos = defineContract("/todos", {
+  update: patch("/:id", { access: "public", invalidates: [], body: Todo, response: Todo }),
+});
 const api = createClient({ todos }, { baseUrl: "/api" });
 
 export function useTodoForm(id: number, saved: () => { title: string } | undefined) {

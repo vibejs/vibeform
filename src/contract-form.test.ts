@@ -6,10 +6,17 @@ import { useContractForm } from "./contract.ts";
 import { useField } from "./field.ts";
 
 const User = z.object({ email: z.string().includes("@", "Enter an email"), name: z.string() });
+const write = { access: "public", invalidates: [] } as const;
 const contract = {
   users: defineContract("/users", {
-    create: post("/", { body: User, response: User, status: 201, errors: { USER_EXISTS: 409 } }),
-    update: patch("/:id", { body: User, response: User }),
+    create: post("/", {
+      ...write,
+      body: User,
+      response: User,
+      status: 201,
+      errors: { USER_EXISTS: 409 },
+    }),
+    update: patch("/:id", { ...write, body: User, response: User }),
   }),
 };
 
