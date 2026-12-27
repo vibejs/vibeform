@@ -1,4 +1,4 @@
-import { effectScope, nextTick, ref, shallowRef } from "@usevibejs/ui";
+import { effectScope, nextTick, ref, shallowRef, watchEffect } from "@usevibejs/ui";
 import { describe, expect, it } from "vitest";
 import { VibeFormError } from "./errors.ts";
 import { abortFieldValidations, useForm } from "./form.ts";
@@ -127,6 +127,27 @@ describe("useForm", () => {
     session.value.reset({ count: 9 }, { keepDefaultValues: true });
     expect(session.value.options.defaultValues).toEqual({ count: 2 });
     expect(session.value.getFieldValue("count")).toBe(9);
+    session.stop();
+  });
+
+  it("does not subscribe an effect to what it changes", async () => {
+    let runs = 0;
+    const session = run(() => {
+      const form = useForm({ defaultValues: { name: "" } });
+      const typed = form.useStore((state) => state.values.name);
+      const name = useField(form, "name");
+      watchEffect(() => {
+        runs += 1;
+        name.value = "Ada";
+      });
+      return { typed, name };
+    });
+    const { typed, name } = session.value;
+    expect(typed.value).toBe("Ada");
+    name.value = "Grace";
+    await nextTick();
+    expect([name.value, typed.value]).toEqual(["Grace", "Grace"]);
+    expect(runs).toBe(1);
     session.stop();
   });
 
