@@ -45,7 +45,9 @@ A failed schema does not replace `form.values` with the parsed output. `onSubmit
 
 `email.messages` is the list of strings taken from string errors and Standard Schema issues. `email.error` is the first message. `form.errors` holds form-level errors. `formErrorMessages` reads a root Standard Schema message from `{ form: { '': ... } }`.
 
-Server errors use the `onServer` channel. `applyServerErrors(form, problem)` reads a contract `problem+json` body. A pointer that names a mounted field, or a path on the form values, is written to that field. Every other field message is appended to the form message. A problem with no field list becomes one form message.
+Server errors use the `onServer` channel. `applyServerErrors(form, problem)` reads a contract `problem+json` body. A pointer that names a mounted field is written to that field. A field that is not mounted cannot show its message, so the form message gets it with the name of the field: `nickname: Unknown field`. A problem with no field list becomes one form message.
+
+A server error stays on its field until that value changes, and the form message until the user leaves or changes any field. A new submit clears all of them first, so the server is asked again. You do not have to call `clearServerErrors` for that.
 
 ```ts
 import { useForm } from "@usevibejs/form";

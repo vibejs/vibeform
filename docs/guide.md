@@ -40,7 +40,7 @@ A conditional field that unmounts keeps its value. Core retains the value and th
 
 ## Submission
 
-`form.submit(event)` calls `preventDefault()` and returns immediately when `form.isSubmitting` is already true. `form.handleSubmit()` is Core's method and counts another attempt. Reset with `form.reset()`. Pass new values to make them the defaults. `reset(values, { keepDefaultValues: true })` restores values without changing the baseline.
+`form.submit(event)` calls `preventDefault()` and returns immediately when `form.isSubmitting` is already true. `form.isSubmitSuccessful` becomes true when `onSubmit` has finished. It stays false when `onSubmit` throws or returns `{ ok: false }`, so return the result of a contract call, or the `Response` of `fetch`, from `onSubmit`. `form.handleSubmit()` is Core's method and counts another attempt. Reset with `form.reset()`. Pass new values to make them the defaults. `reset(values, { keepDefaultValues: true })` restores values without changing the baseline.
 
 Pass fresh defaults through a getter. The form adopts them only while it is pristine, so a background refresh does not wipe unsaved edits:
 

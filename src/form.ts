@@ -7,14 +7,17 @@ import {
   type ShallowRef,
 } from "@usevibejs/ui";
 import {
+  defaultValidationLogic,
   FormApi,
   type AnyFormApi,
   type FormAsyncValidateOrFn,
   type FormOptions,
   type FormState,
   type FormValidateOrFn,
+  type ValidationLogicFn,
 } from "@tanstack/form-core";
 import { formKey, provideIfCurrent, type VibeFormContext } from "./context.ts";
+import { clearServerErrors } from "./contract.ts";
 import { assertScope, createFormId } from "./scope.ts";
 import { useStore, useStoreSlices } from "./store.ts";
 
@@ -171,10 +174,14 @@ const slices = {
   isDefaultValue: (state: { isDefaultValue: boolean }) => state.isDefaultValue,
 };
 
+/** Core counts a submit as failed only when `onSubmit` throws. `handleSubmit` catches this again. */
+const refused = new Error("onSubmit returned { ok: false }.");
+
 /**
  * Creates one form for the active scope, mounts it, and removes its subscriptions on dispose.
  * Pass a getter or a ref when `defaultValues` or validators should update later.
  * Untouched forms accept new defaults. A dirty form keeps what the user typed.
+ * A submit has failed when `onSubmit` throws or returns `{ ok: false }`, as a contract call does.
  */
 export function useForm<
   TFormData,
@@ -269,6 +276,16 @@ export function useForm<
     if (api.state.isSubmitting) return Promise.resolve();
     return api.handleSubmit();
   };
+  const handleSubmit = api.handleSubmit;
+  form.handleSubmit = async (meta?: TSubmitMeta) => {
+    clearServerErrors(api);
+    dropUnmountedErrors(api);
+    try {
+      await handleSubmit(meta as TSubmitMeta);
+    } catch (error) {
+      if (error !== refused) throw error;
+    }
+  };
   const reset = api.reset.bind(api);
   form.reset = ((values, opts) => {
     abortFieldValidations(api);
@@ -294,16 +311,50 @@ function readOptions(options: MaybeRefOrGetter<unknown> | undefined): {
   return resolved as { formId?: string; defaultValues?: unknown };
 }
 
-function resolveOptions<TOptions extends { formId?: string; defaultValues?: unknown }>(
-  options: MaybeRefOrGetter<TOptions> | undefined,
-  formId: string,
-): TOptions {
+function resolveOptions<
+  TOptions extends {
+    formId?: string;
+    defaultValues?: unknown;
+    validationLogic?: ValidationLogicFn;
+    onSubmit?: (props: never) => unknown;
+  },
+>(options: MaybeRefOrGetter<TOptions> | undefined, formId: string): TOptions {
   const resolved = toValue(options);
   const source = (resolved && typeof resolved === "object" ? resolved : {}) as TOptions;
   const defaultValues = isRef(source.defaultValues)
     ? source.defaultValues.value
     : source.defaultValues;
-  return { ...source, defaultValues, formId: source.formId ?? formId };
+  const { onSubmit } = source;
+  return {
+    ...source,
+    defaultValues,
+    formId: source.formId ?? formId,
+    validationLogic: withServerErrors(source.validationLogic),
+    onSubmit:
+      onSubmit &&
+      (async (props: never) => {
+        const result = (await onSubmit(props)) as { ok?: unknown } | null | undefined;
+        if (result?.ok === false) throw refused;
+      }),
+  };
+}
+
+/**
+ * Core drops a server error only from a field that has validators, and there already on blur.
+ * Every field keeps it until its value changes or the form, or its form group, is submitted again.
+ */
+function withServerErrors(logic: ValidationLogicFn = defaultValidationLogic): ValidationLogicFn {
+  return (props) =>
+    logic({
+      ...props,
+      runValidation({ form, validators }) {
+        const { async, type } = props.event;
+        const others = validators.filter((validator) => validator?.cause !== "server");
+        if (!async && (type === "change" || type === "submit"))
+          others.push({ cause: "server", fn: () => undefined });
+        return props.runValidation({ form, validators: others });
+      },
+    });
 }
 
 /** Aborts Core's in-flight field validations. Reset and disposal use the controllers Core already owns. */
@@ -311,5 +362,13 @@ export function abortFieldValidations(form: Pick<AnyFormApi, "fieldInfo">): void
   for (const info of Object.values(form.fieldInfo)) {
     if (!info) continue;
     for (const meta of Object.values(info.validationMetaMap)) meta?.lastAbortController.abort();
+  }
+}
+
+/** Core would stop a submit at the old error of an unmounted field, and never validate it again. */
+function dropUnmountedErrors(form: Pick<AnyFormApi, "fieldInfo" | "setFieldMeta" | "state">): void {
+  for (const [name, meta] of Object.entries(form.state.fieldMeta)) {
+    if (meta?.isValid || form.fieldInfo[name]?.instance) continue;
+    form.setFieldMeta(name, (previous) => ({ ...previous, errorMap: {} }));
   }
 }

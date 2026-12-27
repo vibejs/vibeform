@@ -23,7 +23,8 @@ export interface ServerForm {
   setErrorMap(errorMap: { onServer?: string }): void;
   /** `never` keeps Core's invariant field-path method assignable. */
   setFieldMeta(field: never, updater: (previous: never) => unknown): void;
-  state: { fieldMeta: object; values?: unknown };
+  readonly fieldInfo: Readonly<Record<string, { readonly instance: unknown } | undefined>>;
+  state: { fieldMeta: object };
 }
 
 /** Converts an RFC 6901 pointer into a TanStack field path. `/items/0/sku` becomes `items[0].sku`. */
@@ -74,30 +75,11 @@ function isContractProblem(value: ServerFieldErrors | ContractProblem): value is
   return "code" in value && "title" in value && "status" in value && !("fields" in value);
 }
 
-/** A field the form already owns, either because it is mounted or because `values` has that path. */
-function fieldKnown(api: ServerForm, field: string): boolean {
-  if (Object.hasOwn(api.state.fieldMeta, field)) return true;
-  return pathExists(api.state.values, field);
-}
-
-function pathExists(values: unknown, field: string): boolean {
-  if (typeof values !== "object" || values === null) return false;
-  const parts = field.split(/\.|\[|\]/).filter((part) => part.length > 0);
-  if (parts.length === 0) return false;
-  let current: unknown = values;
-  for (const part of parts) {
-    if (typeof current !== "object" || current === null || !Object.hasOwn(current, part))
-      return false;
-    current = (current as Record<string, unknown>)[part];
-  }
-  return true;
-}
-
 /**
  * Writes server errors onto the form.
- * Pass a contract `problem+json` body or a prepared field map. Pointers that name a mounted
- * field, or a path present on `values`, use that field's `onServer` channel. Every other
- * field message is appended to the form message.
+ * Pass a contract `problem+json` body or a prepared field map. A mounted field gets its messages in
+ * its `onServer` channel. Nobody would see the message of another field, so it is appended to the
+ * form message, together with the name of the field.
  */
 export function applyServerErrors<TForm>(
   form: TForm,
@@ -105,10 +87,10 @@ export function applyServerErrors<TForm>(
 ): void {
   const api = asServerForm(form);
   const errors = isContractProblem(input) ? mapContractProblem(input) : input;
-  const unknown: string[] = [];
+  const unseen: string[] = [];
   for (const [field, messages] of Object.entries(errors.fields)) {
-    if (!fieldKnown(api, field)) {
-      for (const message of messages) if (message) unknown.push(message);
+    if (!api.fieldInfo[field]?.instance) {
+      for (const message of messages) if (message) unseen.push(`${field}: ${message}`);
       continue;
     }
     const value = messages.length === 1 ? messages[0] : messages;
@@ -120,7 +102,7 @@ export function applyServerErrors<TForm>(
       })) as never,
     );
   }
-  const lines = [errors.form, ...unknown].filter((line): line is string => !!line);
+  const lines = [errors.form, ...unseen].filter((line): line is string => !!line);
   if (lines.length > 0) api.setErrorMap({ onServer: lines.join("\n") });
 }
 
