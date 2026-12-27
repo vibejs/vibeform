@@ -35,12 +35,15 @@ const email = useField(form, 'email', {
   <form @submit="form.submit">
     <input v-model="email.value" @blur="email.handleBlur" :aria-invalid="email.invalid || undefined" />
     <p role="alert">{{ email.error }}</p>
+    <p role="alert">{{ form.error }}</p>
     <button type="submit" :disabled="form.isSubmitting">Sign in</button>
   </form>
 </template>
 ```
 
 `form.submit` prevents the browser submit and ignores a second call while one is in flight. `email.value` is the `v-model` target. Read `email.error`, `email.invalid` and `form.isSubmitting` directly. They track only that slice.
+
+Show `form.error` in every form. It is the message that no field shows, such as "The server is not available". Without it, a refused submit looks as if nothing had happened, and VibeForm warns about that in development.
 
 Submitted values are the form values Core stores. A Standard Schema does not replace them with its parsed output. Transform in `onSubmit` when you need the parsed value.
 

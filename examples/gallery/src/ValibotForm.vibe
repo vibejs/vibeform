@@ -21,6 +21,8 @@ const age = useField(form, 'age');
     <p role="alert">{{ email.error }}</p>
     <label for="valibot-age">Age</label>
     <input id="valibot-age" name="age" type="number" v-model.number="age.value" />
+    <p role="alert">{{ age.error }}</p>
+    <p role="alert">{{ form.error }}</p>
     <button type="submit">Save</button>
   </form>
 </template>

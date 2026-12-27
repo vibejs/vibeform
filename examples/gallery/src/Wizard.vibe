@@ -31,7 +31,6 @@ function next(): void {
     <div v-if="step === 0">
       <label for="wizard-name">Name</label>
       <input id="wizard-name" name="name" v-model="name.value" @blur="name.handleBlur" :aria-invalid="name.invalid || undefined" />
-      <p role="alert">{{ name.error }}</p>
     </div>
     <div v-else-if="step === 1">
       <label for="wizard-company">Company</label>
@@ -44,6 +43,8 @@ function next(): void {
         <option value="team">Team</option>
       </select>
     </div>
+    <p role="alert">{{ name.error }}</p>
+    <p role="alert">{{ form.error }}</p>
     <button v-if="step < 2" type="button" @click="next">Next</button>
     <button v-else type="submit">Finish</button>
     <p v-if="done">Welcome, {{ name.value }}</p>

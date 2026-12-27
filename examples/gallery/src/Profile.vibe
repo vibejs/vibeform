@@ -25,6 +25,7 @@ const line = useField(form, 'address.line');
     <input id="profile-line" name="address.line" v-model="line.value" />
     <label for="profile-city">City</label>
     <input id="profile-city" name="address.city" v-model="city.value" />
+    <p role="alert">{{ form.error }}</p>
     <button type="submit">Save profile</button>
     <p data-result>{{ saved }}</p>
   </form>
