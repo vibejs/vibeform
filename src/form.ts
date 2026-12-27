@@ -17,7 +17,6 @@ import {
   type ValidationLogicFn,
 } from "@tanstack/form-core";
 import { formKey, provideIfCurrent, type VibeFormContext } from "./context.ts";
-import { clearServerErrors } from "./contract.ts";
 import { assertScope, createFormId } from "./scope.ts";
 import { useStore, useStoreSlices } from "./store.ts";
 
@@ -278,8 +277,7 @@ export function useForm<
   };
   const handleSubmit = api.handleSubmit;
   form.handleSubmit = async (meta?: TSubmitMeta) => {
-    clearServerErrors(api);
-    dropUnmountedErrors(api);
+    dropOldErrors(api);
     try {
       await handleSubmit(meta as TSubmitMeta);
     } catch (error) {
@@ -365,10 +363,20 @@ export function abortFieldValidations(form: Pick<AnyFormApi, "fieldInfo">): void
   }
 }
 
-/** Core would stop a submit at the old error of an unmounted field, and never validate it again. */
-function dropUnmountedErrors(form: Pick<AnyFormApi, "fieldInfo" | "setFieldMeta" | "state">): void {
+/**
+ * Core stops a submit at an old error, also at one that only a new submit can clear: the error of
+ * a server, and any error of a field that is not mounted.
+ */
+function dropOldErrors(
+  form: Pick<AnyFormApi, "fieldInfo" | "setErrorMap" | "setFieldMeta" | "state">,
+): void {
+  form.setErrorMap({ onServer: undefined });
   for (const [name, meta] of Object.entries(form.state.fieldMeta)) {
-    if (meta?.isValid || form.fieldInfo[name]?.instance) continue;
-    form.setFieldMeta(name, (previous) => ({ ...previous, errorMap: {} }));
+    if (meta?.isValid) continue;
+    const mounted = form.fieldInfo[name]?.instance;
+    form.setFieldMeta(name, (previous) => ({
+      ...previous,
+      errorMap: mounted ? { ...previous.errorMap, onServer: undefined } : {},
+    }));
   }
 }
