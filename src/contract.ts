@@ -1,3 +1,7 @@
+import type { StandardSchemaV1 } from "@tanstack/form-core";
+import { toValue, type MaybeRefOrGetter } from "@usevibejs/ui";
+import { useForm } from "./form.ts";
+
 /** One issue from an `@usevibejs/contract` problem body. The package is not imported. */
 export interface ContractIssue {
   readonly in: string;
@@ -143,4 +147,28 @@ export function applyApiResult<TForm, T, E extends ContractProblem>(
 ): ApiSuccess<T> | ApiFailure<E> {
   if (!result.ok) applyServerErrors(form, mapContractProblem(result.error, options));
   return result;
+}
+
+/**
+ * Creates the form for the body of a contract route. The schema of the server checks the values
+ * first, and a refused call puts its problems on the fields and on `form.error`.
+ *
+ * `call` is the call of an API client, or a function around it: for a route with params, or to do
+ * something after a success.
+ *
+ * @example
+ * const form = useContractForm(users.create, api.users.create, { defaultValues: { email: "" } });
+ */
+export function useContractForm<TBody extends object>(
+  route: { readonly def: { readonly body: StandardSchemaV1<TBody, unknown> } },
+  call: (input: { body: NoInfer<TBody> }) => Promise<ApiSuccess<unknown> | ApiFailure>,
+  options: MaybeRefOrGetter<{ defaultValues: NoInfer<TBody> }>,
+) {
+  const form = useForm(() => ({
+    ...toValue(options),
+    validators: { onSubmit: route.def.body },
+    onSubmit: async ({ value }: { value: TBody }) =>
+      applyApiResult(form, await call({ body: value })),
+  }));
+  return form;
 }

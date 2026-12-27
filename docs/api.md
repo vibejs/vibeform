@@ -12,4 +12,6 @@
 
 `formOptions` is re-exported from Core for shared option objects. `createFormHook` is not included: Vibe components are imported, and `formOptions` plus `createFormContext()` cover shared configuration without a component registry.
 
+`@usevibejs/form/contract` has `useContractForm(route, call, options)` for the body of a contract route, and for other forms `applyApiResult`, `applyServerErrors`, `clearServerErrors`, `mapContractProblem` and `pointerToField`. See [Contract](integrations.md#contract).
+
 Re-exported Core values include `FormApi`, `FieldApi`, `FormGroupApi`, `FieldGroupApi`, `mergeForm` and `standardSchemaValidators`.

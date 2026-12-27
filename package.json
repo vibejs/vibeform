@@ -70,6 +70,7 @@
     "@changesets/cli": "catalog:",
     "@types/node": "catalog:",
     "@usevibejs/compiler": "catalog:",
+    "@usevibejs/contract": "catalog:",
     "@usevibejs/language-tools": "catalog:",
     "@usevibejs/ui": "catalog:",
     "@usevibejs/vibecn": "catalog:",
