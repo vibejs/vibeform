@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { useFieldArray } from '../../src/array.ts';
+import { useForm } from '../../src/form.ts';
+import Row from './Row.vibe';
+
+const line = (id: string) => ({ id, sku: id.toUpperCase(), tags: [id] });
+const form = useForm({ defaultValues: { lines: ['a', 'b', 'c'].map(line) } });
+const lines = useFieldArray(form, 'lines');
+</script>
+
+<template>
+  <ul>
+    <Row v-for="(row, index) in lines.items" :key="row.id" :index="index" />
+  </ul>
+  <button id="remove" type="button" @click="lines.remove(0)">Remove</button>
+  <pre>{{ JSON.stringify(form.values.lines) }}</pre>
+</template>

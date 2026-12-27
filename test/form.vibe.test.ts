@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import ServerForm from "../examples/gallery/src/ServerForm.vibe";
 import { focusField, focusFirstInvalid } from "../src/focus.ts";
 import ServerPage from "./fixtures/ServerPage.vibe";
+import Rows from "./fixtures/Rows.vibe";
 import Shell from "./fixtures/Shell.vibe";
 import VibecnFields from "./fixtures/VibecnFields.vibe";
 
@@ -58,6 +59,25 @@ it("binds native controls, nested fields and context inside components", async (
   await nextTick();
   view.unmount();
   expect(email.isConnected).toBe(false);
+});
+
+it("keeps each row on its own item when a row above it goes away", async () => {
+  const wrapper = mount(Rows);
+  const shown = () =>
+    wrapper.findAll("li").map((row) => [row.get("input").element.value, row.get("button").text()]);
+  await wrapper.get("#remove").trigger("click");
+  await nextTick();
+  expect(shown()).toEqual([
+    ["B", "b"],
+    ["C", "c"],
+  ]);
+  await wrapper.get("input").setValue("B2");
+  await wrapper.get("button").trigger("click");
+  expect(JSON.parse(wrapper.get("pre").text())).toEqual([
+    { id: "b", sku: "B2", tags: ["b", "new"] },
+    { id: "c", sku: "C", tags: ["c"] },
+  ]);
+  wrapper.unmount();
 });
 
 it("binds Vibecn input, textarea, checkbox and switch models", async () => {
