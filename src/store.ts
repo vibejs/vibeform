@@ -18,8 +18,8 @@ export function useStore<TState, TSelected = TState>(
   const select = selector ?? ((state: TState) => state as unknown as TSelected);
   const selected = shallowRef(select(store.state));
   const subscription = store.subscribe(() => {
-    const next = select(store.state);
-    if (!Object.is(next, selected.value)) selected.value = next;
+    // The ref compares the value itself. A read here would subscribe the effect that caused this.
+    selected.value = select(store.state);
   });
   onScopeDispose(() => subscription.unsubscribe());
   return selected;
@@ -46,8 +46,7 @@ export function useStoreSlices<
   const subscription = store.subscribe(() => {
     const next = store.state;
     for (const key of keys) {
-      const value = slices[key](next) as ReturnType<TSlices[typeof key]>;
-      if (!Object.is(value, refs[key].value)) refs[key].value = value;
+      refs[key].value = slices[key](next) as ReturnType<TSlices[typeof key]>;
     }
   });
   onScopeDispose(() => subscription.unsubscribe());
