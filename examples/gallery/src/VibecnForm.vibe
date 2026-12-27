@@ -54,6 +54,7 @@ const seats = useField(form, 'seats');
     <label class="flex items-center gap-2"><Switch v-model="alerts.value" /> Alerts</label>
     <Slider v-model="seats.value" :min="1" :max="20" :labels="['Seats']" />
     <p>{{ plan.value }} · {{ role.value }} · {{ seats.value[0] }} seats</p>
+    <p role="alert">{{ form.error }}</p>
     <button type="submit">Save</button>
   </form>
 </template>

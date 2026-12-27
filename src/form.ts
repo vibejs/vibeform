@@ -15,6 +15,7 @@ import {
   type FormValidateOrFn,
 } from "@tanstack/form-core";
 import { formKey, provideIfCurrent, type VibeFormContext } from "./context.ts";
+import { unseenMessages } from "./messages.ts";
 import { assertScope, createFormId } from "./scope.ts";
 import { useStore, useStoreSlices } from "./store.ts";
 
@@ -94,6 +95,10 @@ export type VibeForm<
   >["useStore"];
   readonly values: TFormData;
   readonly errors: ReadonlyArray<unknown>;
+  /** What stops the form and no mounted field shows, such as the answer of a server. */
+  readonly messages: readonly string[];
+  /** The first of `messages`. Every form shows it, because nothing else tells the user. */
+  readonly error: string | undefined;
   readonly errorMap: FormStateOf<
     TFormData,
     TOnMount,
@@ -248,6 +253,8 @@ export function useForm<
     TOnServer,
     TSubmitMeta
   >;
+  let shown = false;
+  let selects = false;
   const useFormStore: VibeForm<
     TFormData,
     TOnMount,
@@ -261,7 +268,10 @@ export function useForm<
     TOnDynamicAsync,
     TOnServer,
     TSubmitMeta
-  >["useStore"] = (selector) => useStore(api.store, selector);
+  >["useStore"] = (selector) => {
+    selects = true;
+    return useStore(api.store, selector);
+  };
   form.useStore = useFormStore;
   form.useSelector = useFormStore;
   form.submit = (event) => {
@@ -278,11 +288,42 @@ export function useForm<
     Object.defineProperty(form, key, {
       enumerable: false,
       configurable: true,
-      get: () => selected[key].value,
+      get: () => {
+        if (key === "errors" || key === "errorMap") shown = true;
+        return selected[key].value;
+      },
     });
+  }
+  Object.defineProperties(form, {
+    messages: { configurable: true, get: () => messagesOf(api, form.errors) },
+    error: { configurable: true, get: () => form.messages[0] },
+  });
+  if (process.env.NODE_ENV !== "production") {
+    const warnUnlessShown = () => {
+      const [message] = messagesOf(api, selected.errors.value);
+      if (!message || shown || selects) return;
+      console.warn(
+        `[@usevibejs/form] Nothing on the page shows this message of the form: "${message}". ` +
+          `Add <p role="alert">{{ form.error }}</p> to the template.`,
+      );
+    };
+    watch(
+      selected.errors,
+      () => {
+        // A template that shows the message reads it again before the next task.
+        shown = false;
+        setTimeout(warnUnlessShown);
+      },
+      { flush: "sync" },
+    );
   }
   provideIfCurrent(formKey, form as unknown as VibeFormContext);
   return form;
+}
+
+/** What stops the form and no mounted field shows. */
+function messagesOf(form: Pick<AnyFormApi, "fieldInfo">, errors: readonly unknown[]): string[] {
+  return unseenMessages(errors, (field) => !!form.fieldInfo[field]?.instance);
 }
 
 function readOptions(options: MaybeRefOrGetter<unknown> | undefined): {

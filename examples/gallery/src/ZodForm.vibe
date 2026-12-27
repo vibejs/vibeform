@@ -24,7 +24,8 @@ const age = useField(form, 'age');
     <label for="zod-age">Age</label>
     <input id="zod-age" name="age" type="number" v-model.number="age.value" />
     <p role="alert">{{ age.error }}</p>
-    <button type="submit" :disabled="!form.isValid">Save</button>
+    <p role="alert">{{ form.error }}</p>
+    <button type="submit" :disabled="form.isSubmitting">Save</button>
     <p>{{ saved }}</p>
   </form>
 </template>

@@ -20,6 +20,9 @@ const email = useField(form, 'email');
 <template>
   <form @submit="form.submit">
     <input name="email" v-model="email.value" @blur="email.handleBlur" />
+    <p role="alert">{{ email.error }}</p>
+    <p role="alert">{{ form.error }}</p>
+    <button type="submit" :disabled="form.isSubmitting">Save</button>
   </form>
 </template>
 ```

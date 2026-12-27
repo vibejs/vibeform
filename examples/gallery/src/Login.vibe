@@ -29,7 +29,8 @@ const password = useField(form, 'password', {
     <label for="login-password">Password</label>
     <input id="login-password" name="password" type="password" autocomplete="current-password" v-model="password.value" @blur="password.handleBlur" :aria-invalid="password.invalid || undefined" />
     <p role="alert">{{ password.error }}</p>
-    <button type="submit" :disabled="form.isSubmitting || !form.canSubmit">Sign in</button>
+    <p role="alert">{{ form.error }}</p>
+    <button type="submit" :disabled="form.isSubmitting">Sign in</button>
     <p data-result>{{ result }}</p>
   </form>
 </template>

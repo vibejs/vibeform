@@ -35,6 +35,7 @@ const confirm = useField(form, 'confirm', {
     <label for="register-confirm">Confirm password</label>
     <input id="register-confirm" name="confirm" type="password" v-model="confirm.value" @blur="confirm.handleBlur" :aria-invalid="confirm.invalid || undefined" />
     <p role="alert">{{ confirm.error }}</p>
+    <p role="alert">{{ form.error }}</p>
     <button type="submit">Create account</button>
     <p data-result>{{ result }}</p>
   </form>

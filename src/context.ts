@@ -5,6 +5,8 @@ import { VibeFormError } from "./errors.ts";
 export interface VibeFormContext extends AnyFormApi {
   readonly values: unknown;
   readonly errors: readonly unknown[];
+  readonly messages: readonly string[];
+  readonly error: string | undefined;
   readonly isSubmitting: boolean;
   readonly isSubmitted: boolean;
   readonly isSubmitSuccessful: boolean;
