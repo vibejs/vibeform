@@ -1,0 +1,31 @@
+{
+  "FORM001": {
+    "title": "Composable called outside setup",
+    "message": "A composable of VibeForm was called where it has no component and no effect scope, so nothing would end its subscriptions.",
+    "fixes": [
+      "Call the composable in `<script setup>`, or in a composable that `<script setup>` calls.",
+      "In an event handler, use the form or the field that setup got: `form.setFieldValue()`, `field.value = …`.",
+      "Outside a component, for example in a test, call it in `effectScope().run()`."
+    ],
+    "docs": "https://github.com/vibejs/vibeform/blob/main/docs/guide.md"
+  },
+  "FORM002": {
+    "title": "No form or field for this call",
+    "message": "A composable got no form, and no component above has one.",
+    "fixes": [
+      "Pass the form: `useField(form, 'email')`.",
+      "Call `useForm()` in a component above. The form is provided to the components below, not to the component that creates it.",
+      "For `useFieldContext()`, call `useField()` in a component above. For `createFormContext()`, call its `provide(form)` there."
+    ],
+    "docs": "https://github.com/vibejs/vibeform/blob/main/docs/guide.md"
+  },
+  "FORM003": {
+    "title": "Message of the form not shown",
+    "message": "The form has a message that no field shows, such as the answer of a server, and nothing on the page shows it. The user presses the button and sees nothing.",
+    "fixes": [
+      "Add `<p role=\"alert\">{{ form.error }}</p>` to the template of the form.",
+      "When the message starts with the name of a field, call `useField()` for that field and show its `error`, or give the field a valid default value."
+    ],
+    "docs": "https://github.com/vibejs/vibeform/blob/main/docs/validation.md"
+  }
+}

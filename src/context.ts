@@ -64,7 +64,10 @@ export function injectIfCurrent<T>(key: InjectionKey<T>): T | undefined {
 export function useFormContext(): VibeFormContext {
   const form = injectIfCurrent(formKey);
   if (!form)
-    throw new VibeFormError("useFormContext() requires useForm() in an ancestor component.");
+    throw new VibeFormError(
+      "FORM002",
+      "useFormContext() requires useForm() in an ancestor component.",
+    );
   return form;
 }
 
@@ -72,7 +75,10 @@ export function useFormContext(): VibeFormContext {
 export function useFieldContext(): VibeFieldContext {
   const field = injectIfCurrent(fieldKey);
   if (!field)
-    throw new VibeFormError("useFieldContext() requires useField() in an ancestor component.");
+    throw new VibeFormError(
+      "FORM002",
+      "useFieldContext() requires useField() in an ancestor component.",
+    );
   return field;
 }
 
@@ -89,7 +95,10 @@ export function createFormContext<TForm>() {
     use(): TForm {
       const form = injectIfCurrent(key);
       if (form === undefined) {
-        throw new VibeFormError("createFormContext().use() requires its provide() in an ancestor.");
+        throw new VibeFormError(
+          "FORM002",
+          "createFormContext().use() requires its provide() in an ancestor.",
+        );
       }
       return form;
     },

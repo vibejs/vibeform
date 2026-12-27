@@ -211,7 +211,10 @@ export function useField(formOrOptions: object, name?: string, extra?: object): 
     const options = toValue(source);
     const form = options.form ?? group?.form ?? contextForm;
     if (!form)
-      throw new VibeFormError("useField() requires a form from its argument or from useForm().");
+      throw new VibeFormError(
+        "FORM002",
+        "useField() requires a form from its argument or from useForm().",
+      );
     const fieldName =
       options.form || !group ? String(options.name) : prefixed(group, String(options.name));
     return { ...options, form, name: fieldName };

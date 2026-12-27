@@ -318,7 +318,7 @@ export function useForm<
       const [message] = messagesOf(api, selected.errors.value);
       if (!message || shown || selects) return;
       console.warn(
-        `[@usevibejs/form] Nothing on the page shows this message of the form: "${message}". ` +
+        `[FORM003] Nothing on the page shows this message of the form: "${message}". ` +
           `Add <p role="alert">{{ form.error }}</p> to the template.`,
       );
     };

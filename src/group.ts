@@ -126,7 +126,10 @@ export function useFormGroup<TFormData, TName extends DeepKeys<TFormData>>(
     const resolved = toValue(options);
     const form = resolved.form ?? parent?.form ?? contextForm;
     if (!form)
-      throw new VibeFormError("useFormGroup() requires a form from its options or from useForm().");
+      throw new VibeFormError(
+        "FORM002",
+        "useFormGroup() requires a form from its options or from useForm().",
+      );
     const name =
       parent && !resolved.form
         ? parent.getFormFieldName(resolved.name as never)

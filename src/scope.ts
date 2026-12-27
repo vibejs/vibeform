@@ -12,6 +12,6 @@ export function createFormId(): string {
 /** Composables register subscriptions on the active component or effect scope. */
 export function assertScope(hook: string): void {
   if (!getCurrentScope()?.active) {
-    throw new VibeFormError(`${hook}() requires an active component or effect scope.`);
+    throw new VibeFormError("FORM001", `${hook}() requires an active component or effect scope.`);
   }
 }

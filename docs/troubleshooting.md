@@ -1,10 +1,12 @@
 # Troubleshooting
 
-`useForm() requires an active component or effect scope.` Call the composable from setup or `effectScope().run()`, not from a module scope or an event handler.
+Every error starts with a code. `vibejs explain FORM001` shows its fixes without a network.
 
-`useField() requires a form` means the call passed no form and no ancestor `useForm()`. `provide` is visible to child components, not to the component that called it.
+`[FORM001] useForm() requires an active component or effect scope.` Call the composable from setup or `effectScope().run()`, not from a module scope or an event handler.
 
-`Nothing on the page shows this message of the form` means that the form has a message, and the template has no `form.error`. The user would press the button and see nothing. Add `<p role="alert">{{ form.error }}</p>`.
+`[FORM002] useField() requires a form` means the call passed no form and no ancestor `useForm()`. `provide` is visible to child components, not to the component that called it.
+
+`[FORM003] Nothing on the page shows this message of the form` means that the form has a message, and the template has no `form.error`. The user would press the button and see nothing. Add `<p role="alert">{{ form.error }}</p>`.
 
 A submit button with `:disabled="!form.canSubmit"` or `!form.isValid` stays disabled after the server has refused a value, so the user cannot send the same value again. Use `:disabled="form.isSubmitting"`. An invalid form does not run `onSubmit`.
 
