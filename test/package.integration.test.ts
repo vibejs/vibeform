@@ -29,6 +29,8 @@ it("packs and runs in an independent consumer", () => {
   expect(files).toContain("package/dist/index.d.ts");
   expect(files).toContain("package/dist/contract.js");
   expect(files).toContain("package/dist/query.js");
+  expect(files).toContain("package/docs/guide.md");
+  expect(files).toContain("package/CHANGELOG.md");
   expect(files).not.toContain("examples/");
   writeFileSync(
     join(root, "package.json"),
