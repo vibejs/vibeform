@@ -42,6 +42,7 @@ function refresh(): void {
     <label for="customer-email">Email</label>
     <input id="customer-email" name="email" v-model="email.value" />
     <button type="button" @click="refresh">Background refresh</button>
+    <p role="alert">{{ form.error }}</p>
     <button type="submit">Save</button>
     <p role="status">{{ notice }}</p>
   </form>

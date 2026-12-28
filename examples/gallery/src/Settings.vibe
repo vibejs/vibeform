@@ -26,5 +26,6 @@ function toggle(event: Event): void {
     <input v-if="advanced" id="webhook" name="webhook" v-model="webhook.value" @blur="webhook.handleBlur" :aria-invalid="webhook.invalid || undefined" />
     <p role="alert">{{ webhook.error }}</p>
     <p>Digest: {{ digest.value }}</p>
+    <p role="alert">{{ form.error }}</p>
   </form>
 </template>

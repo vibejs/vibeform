@@ -9,6 +9,8 @@ const registry = fileURLToPath(
 export default defineConfig({
   resolve: {
     alias: {
+      "@usevibejs/form/contract": fileURLToPath(new URL("./src/contract.ts", import.meta.url)),
+      "@usevibejs/form": fileURLToPath(new URL("./src/index.ts", import.meta.url)),
       "@vibecn": `${registry}/ui`,
       __VIBECN_UTILS__: `${registry}/lib/utils.ts`,
       __VIBECN_LIB__: `${registry}/lib`,

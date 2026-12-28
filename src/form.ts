@@ -7,14 +7,17 @@ import {
   type ShallowRef,
 } from "@usevibejs/ui";
 import {
+  defaultValidationLogic,
   FormApi,
   type AnyFormApi,
   type FormAsyncValidateOrFn,
   type FormOptions,
   type FormState,
   type FormValidateOrFn,
+  type ValidationLogicFn,
 } from "@tanstack/form-core";
 import { formKey, provideIfCurrent, type VibeFormContext } from "./context.ts";
+import { unseenMessages } from "./messages.ts";
 import { assertScope, createFormId } from "./scope.ts";
 import { useStore, useStoreSlices } from "./store.ts";
 
@@ -94,6 +97,10 @@ export type VibeForm<
   >["useStore"];
   readonly values: TFormData;
   readonly errors: ReadonlyArray<unknown>;
+  /** What stops the form and no mounted field shows, such as the answer of a server. */
+  readonly messages: readonly string[];
+  /** The first of `messages`. Every form shows it, because nothing else tells the user. */
+  readonly error: string | undefined;
   readonly errorMap: FormStateOf<
     TFormData,
     TOnMount,
@@ -171,10 +178,14 @@ const slices = {
   isDefaultValue: (state: { isDefaultValue: boolean }) => state.isDefaultValue,
 };
 
+/** Core counts a submit as failed only when `onSubmit` throws. `handleSubmit` catches this again. */
+const refused = new Error("onSubmit returned { ok: false }.");
+
 /**
  * Creates one form for the active scope, mounts it, and removes its subscriptions on dispose.
  * Pass a getter or a ref when `defaultValues` or validators should update later.
  * Untouched forms accept new defaults. A dirty form keeps what the user typed.
+ * A submit has failed when `onSubmit` throws or returns `{ ok: false }`, as a contract call does.
  */
 export function useForm<
   TFormData,
@@ -248,6 +259,8 @@ export function useForm<
     TOnServer,
     TSubmitMeta
   >;
+  let shown = false;
+  let selects = false;
   const useFormStore: VibeForm<
     TFormData,
     TOnMount,
@@ -261,13 +274,25 @@ export function useForm<
     TOnDynamicAsync,
     TOnServer,
     TSubmitMeta
-  >["useStore"] = (selector) => useStore(api.store, selector);
+  >["useStore"] = (selector) => {
+    selects = true;
+    return useStore(api.store, selector);
+  };
   form.useStore = useFormStore;
   form.useSelector = useFormStore;
   form.submit = (event) => {
     event?.preventDefault();
     if (api.state.isSubmitting) return Promise.resolve();
     return api.handleSubmit();
+  };
+  const handleSubmit = api.handleSubmit;
+  form.handleSubmit = async (meta?: TSubmitMeta) => {
+    dropOldErrors(api);
+    try {
+      await handleSubmit(meta as TSubmitMeta);
+    } catch (error) {
+      if (error !== refused) throw error;
+    }
   };
   const reset = api.reset.bind(api);
   form.reset = ((values, opts) => {
@@ -278,11 +303,42 @@ export function useForm<
     Object.defineProperty(form, key, {
       enumerable: false,
       configurable: true,
-      get: () => selected[key].value,
+      get: () => {
+        if (key === "errors" || key === "errorMap") shown = true;
+        return selected[key].value;
+      },
     });
+  }
+  Object.defineProperties(form, {
+    messages: { configurable: true, get: () => messagesOf(api, form.errors) },
+    error: { configurable: true, get: () => form.messages[0] },
+  });
+  if (process.env.NODE_ENV !== "production") {
+    const warnUnlessShown = () => {
+      const [message] = messagesOf(api, selected.errors.value);
+      if (!message || shown || selects) return;
+      console.warn(
+        `[@usevibejs/form] Nothing on the page shows this message of the form: "${message}". ` +
+          `Add <p role="alert">{{ form.error }}</p> to the template.`,
+      );
+    };
+    watch(
+      selected.errors,
+      () => {
+        // A template that shows the message reads it again before the next task.
+        shown = false;
+        setTimeout(warnUnlessShown);
+      },
+      { flush: "sync" },
+    );
   }
   provideIfCurrent(formKey, form as unknown as VibeFormContext);
   return form;
+}
+
+/** What stops the form and no mounted field shows. */
+function messagesOf(form: Pick<AnyFormApi, "fieldInfo">, errors: readonly unknown[]): string[] {
+  return unseenMessages(errors, (field) => !!form.fieldInfo[field]?.instance);
 }
 
 function readOptions(options: MaybeRefOrGetter<unknown> | undefined): {
@@ -294,16 +350,50 @@ function readOptions(options: MaybeRefOrGetter<unknown> | undefined): {
   return resolved as { formId?: string; defaultValues?: unknown };
 }
 
-function resolveOptions<TOptions extends { formId?: string; defaultValues?: unknown }>(
-  options: MaybeRefOrGetter<TOptions> | undefined,
-  formId: string,
-): TOptions {
+function resolveOptions<
+  TOptions extends {
+    formId?: string;
+    defaultValues?: unknown;
+    validationLogic?: ValidationLogicFn;
+    onSubmit?: (props: never) => unknown;
+  },
+>(options: MaybeRefOrGetter<TOptions> | undefined, formId: string): TOptions {
   const resolved = toValue(options);
   const source = (resolved && typeof resolved === "object" ? resolved : {}) as TOptions;
   const defaultValues = isRef(source.defaultValues)
     ? source.defaultValues.value
     : source.defaultValues;
-  return { ...source, defaultValues, formId: source.formId ?? formId };
+  const { onSubmit } = source;
+  return {
+    ...source,
+    defaultValues,
+    formId: source.formId ?? formId,
+    validationLogic: withServerErrors(source.validationLogic),
+    onSubmit:
+      onSubmit &&
+      (async (props: never) => {
+        const result = (await onSubmit(props)) as { ok?: unknown } | null | undefined;
+        if (result?.ok === false) throw refused;
+      }),
+  };
+}
+
+/**
+ * Core drops a server error only from a field that has validators, and there already on blur.
+ * Every field keeps it until its value changes or the form, or its form group, is submitted again.
+ */
+function withServerErrors(logic: ValidationLogicFn = defaultValidationLogic): ValidationLogicFn {
+  return (props) =>
+    logic({
+      ...props,
+      runValidation({ form, validators }) {
+        const { async, type } = props.event;
+        const others = validators.filter((validator) => validator?.cause !== "server");
+        if (!async && (type === "change" || type === "submit"))
+          others.push({ cause: "server", fn: () => undefined });
+        return props.runValidation({ form, validators: others });
+      },
+    });
 }
 
 /** Aborts Core's in-flight field validations. Reset and disposal use the controllers Core already owns. */
@@ -311,5 +401,23 @@ export function abortFieldValidations(form: Pick<AnyFormApi, "fieldInfo">): void
   for (const info of Object.values(form.fieldInfo)) {
     if (!info) continue;
     for (const meta of Object.values(info.validationMetaMap)) meta?.lastAbortController.abort();
+  }
+}
+
+/**
+ * Core stops a submit at an old error, also at one that only a new submit can clear: the error of
+ * a server, and any error of a field that is not mounted.
+ */
+function dropOldErrors(
+  form: Pick<AnyFormApi, "fieldInfo" | "setErrorMap" | "setFieldMeta" | "state">,
+): void {
+  form.setErrorMap({ onServer: undefined });
+  for (const [name, meta] of Object.entries(form.state.fieldMeta)) {
+    if (meta?.isValid) continue;
+    const mounted = form.fieldInfo[name]?.instance;
+    form.setFieldMeta(name, (previous) => ({
+      ...previous,
+      errorMap: mounted ? { ...previous.errorMap, onServer: undefined } : {},
+    }));
   }
 }

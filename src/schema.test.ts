@@ -51,6 +51,43 @@ describe("standard schema and async validation", () => {
     session.stop();
   });
 
+  it("submits again after an issue that belongs to no mounted field", async () => {
+    let sent = 0;
+    const session = run(() =>
+      useForm({
+        defaultValues: { name: "Ada", nickname: "" },
+        validators: {
+          onSubmit: z
+            .object({ name: z.string(), nickname: z.string().min(1) })
+            .refine(({ name, nickname }) => name !== nickname),
+        },
+        onSubmit: () => void sent++,
+      }),
+    );
+    const form = session.value;
+    await form.submit();
+    form.setFieldValue("nickname", "Ada");
+    await form.submit();
+    expect(sent).toBe(0);
+    form.setFieldValue("nickname", "Countess");
+    await form.submit();
+    expect(sent).toBe(1);
+    session.stop();
+  });
+
+  it("still stops at the error of a mounted field", async () => {
+    let sent = 0;
+    const session = run(() => {
+      const form = useForm({ defaultValues: { name: "" }, onSubmit: () => void sent++ });
+      const name = useField(form, "name", { validators: { onMount: () => "Not ready" } });
+      return { form, name };
+    });
+    await session.value.form.submit();
+    expect(session.value.name.error).toBe("Not ready");
+    expect(sent).toBe(0);
+    session.stop();
+  });
+
   it("checks a sibling field and drops a stale async result", async () => {
     const pending: ((value: string | undefined) => void)[] = [];
     const session = run(() => {

@@ -1,6 +1,7 @@
 import { nextTick } from "@usevibejs/ui";
 import { mount } from "@usevibejs/ui/testing";
 import { expect, it } from "vitest";
+import ServerForm from "../examples/gallery/src/ServerForm.vibe";
 import { focusField, focusFirstInvalid } from "../src/focus.ts";
 import Shell from "./fixtures/Shell.vibe";
 import VibecnFields from "./fixtures/VibecnFields.vibe";
@@ -73,5 +74,22 @@ it("binds Vibecn input, textarea, checkbox and switch models", async () => {
   expect(root.querySelector("[data-bio]")!.textContent).toBe("Hello");
   expect(root.querySelector("[data-agree]")!.textContent).toBe("true");
   expect(root.querySelector("[data-notify]")!.textContent).toBe("false");
+  view.unmount();
+});
+
+it("submits the server example again after the correction", async () => {
+  const view = mount(ServerForm);
+  const form = view.element;
+  const text = (role: string) => form.querySelector(`[role=${role}]`)!.textContent;
+  form.dispatchEvent(new Event("submit"));
+  await expect.poll(() => text("alert")).toBe("This email is already registered");
+  expect(text("status")).toBe("");
+  const email = form.querySelector("input")!;
+  email.value = "grace@example.com";
+  email.dispatchEvent(new Event("input"));
+  await nextTick();
+  expect(text("alert")).toBe("");
+  form.dispatchEvent(new Event("submit"));
+  await expect.poll(() => text("status")).toBe("Account created");
   view.unmount();
 });

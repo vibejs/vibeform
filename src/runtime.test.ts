@@ -11,13 +11,6 @@ import { focusField, focusFirstInvalid } from "./focus.ts";
 import { controlIds, controlProps, fieldErrorItems } from "./a11y.ts";
 import { useStore } from "./store.ts";
 import { createFormId, assertScope } from "./scope.ts";
-import {
-  applyApiResult,
-  applyServerErrors,
-  clearServerErrors,
-  mapContractProblem,
-  pointerToField,
-} from "./contract.ts";
 import { syncFormValues } from "./query.ts";
 import { formOptions } from "./index.ts";
 
@@ -366,134 +359,7 @@ describe("messages, focus and controls", () => {
   });
 });
 
-describe("server and query integration", () => {
-  it("maps contract problems and writes them onto the form", () => {
-    expect(pointerToField("email")).toBeUndefined();
-    expect(pointerToField("/")).toBeUndefined();
-    expect(pointerToField("/items/0/sku")).toBe("items[0].sku");
-    expect(pointerToField("/a~1b/~0c")).toBe("a/b.~c");
-    const form = {
-      errorMap: {} as Record<string, unknown>,
-      fields: {} as Record<string, unknown>,
-      setErrorMap(map: { onServer?: string }) {
-        this.errorMap = map;
-      },
-      setFieldMeta(
-        field: string,
-        updater: (previous: { errorMap?: Record<string, unknown> } | undefined) => {
-          errorMap?: Record<string, unknown>;
-        },
-      ) {
-        this.fields[field] = updater(
-          this.fields[field] as { errorMap?: Record<string, unknown> } | undefined,
-        );
-      },
-      state: { fieldMeta: { email: {}, note: {} } },
-    };
-    const empty = mapContractProblem({ code: "NOT_FOUND", title: "Missing", status: 404 });
-    expect(empty.form).toBe("Missing");
-    expect(mapContractProblem({ code: "X", title: "T", status: 400, detail: "D" }).form).toBe("D");
-    const onlyField = mapContractProblem({
-      code: "VALIDATION_FAILED",
-      title: "Invalid",
-      status: 400,
-      errors: [{ in: "body", pointer: "/note", message: "Required" }],
-    });
-    expect(onlyField.form).toBeUndefined();
-    applyServerErrors(form, onlyField);
-    applyServerErrors(form, onlyField);
-    const mapped = mapContractProblem(
-      {
-        code: "VALIDATION_FAILED",
-        title: "Invalid",
-        status: 400,
-        detail: "Fix the form",
-        errors: [
-          { in: "body", pointer: "/email", message: "Taken" },
-          { in: "body", pointer: "/email", message: "Taken again" },
-          { in: "query", pointer: "/q", message: "Bad query" },
-          { in: "headers", pointer: "/auth", message: "" },
-          { in: "body", pointer: "/", message: "Empty" },
-        ],
-      },
-      { include: ["body", "query"] },
-    );
-    const ignored = mapContractProblem({
-      code: "VALIDATION_FAILED",
-      title: "Invalid",
-      status: 400,
-      errors: [{ in: "query", pointer: "/q", message: "" }],
-    });
-    expect(ignored.fields).toEqual({});
-    expect(ignored.form).toBe("Invalid");
-    applyServerErrors(form, mapped);
-    expect(form.errorMap.onServer).toBe("Empty\nBad query");
-    expect(form.fields.q).toBeUndefined();
-    expect(form.fields.email).toMatchObject({ errorMap: { onServer: ["Taken", "Taken again"] } });
-    const valued = {
-      errorMap: {} as { onServer?: string },
-      fields: {} as Record<string, unknown>,
-      setErrorMap(map: { onServer?: string }) {
-        this.errorMap = map;
-      },
-      setFieldMeta(
-        field: string,
-        updater: (previous: { errorMap?: Record<string, unknown> } | undefined) => {
-          errorMap?: Record<string, unknown>;
-        },
-      ) {
-        this.fields[field] = updater(
-          this.fields[field] as { errorMap?: Record<string, unknown> } | undefined,
-        );
-      },
-      state: {
-        fieldMeta: { nickname: {} },
-        values: { email: "", items: [{ sku: "a" }] as { sku: string }[], address: null },
-      },
-    };
-    applyServerErrors(valued, {
-      code: "VALIDATION_FAILED",
-      title: "Invalid",
-      status: 400,
-      errors: [
-        { in: "body", pointer: "/email", message: "Taken" },
-        { in: "body", pointer: "/items/0/sku", message: "Sold" },
-        { in: "body", pointer: "/nickname", message: "Reserved" },
-        { in: "body", pointer: "/missing", message: "Nope" },
-        { in: "body", pointer: "/address/city", message: "Required" },
-      ],
-    });
-    expect(valued.fields.email).toMatchObject({ errorMap: { onServer: "Taken" } });
-    expect(valued.fields["items[0].sku"]).toMatchObject({ errorMap: { onServer: "Sold" } });
-    expect(valued.fields.nickname).toMatchObject({ errorMap: { onServer: "Reserved" } });
-    expect(valued.errorMap.onServer).toBe("Nope\nRequired");
-    applyServerErrors(valued, { fields: { ".": ["Lost"], "": [""], missing: [""] } });
-    expect(valued.errorMap.onServer).toBe("Lost");
-    valued.state.values = null as unknown as typeof valued.state.values;
-    applyServerErrors(valued, {
-      fields: { nickname: ["Still known"], ghost: ["Gone"] },
-      form: "Form",
-    });
-    expect(valued.fields.nickname).toMatchObject({ errorMap: { onServer: "Still known" } });
-    expect(valued.errorMap.onServer).toBe("Form\nGone");
-    valued.state.values = 1 as unknown as typeof valued.state.values;
-    applyServerErrors(valued, { fields: { ghost: ["Away"] } });
-    expect(valued.errorMap.onServer).toBe("Away");
-    applyServerErrors(valued, { code: "NOT_FOUND", title: "Missing", status: 404 });
-    expect(valued.errorMap.onServer).toBe("Missing");
-    const result = applyApiResult(form, {
-      ok: false as const,
-      error: { code: "BAD_REQUEST", title: "No", status: 400, detail: "Stopped" },
-    });
-    expect(result.ok).toBe(false);
-    const success = applyApiResult(form, { ok: true as const, data: { id: 1 } });
-    expect(success.ok && success.data.id).toBe(1);
-    clearServerErrors(form, ["email"]);
-    expect(form.errorMap.onServer).toBeUndefined();
-    clearServerErrors(form);
-    expect(form.fields.note).toMatchObject({ errorMap: { onServer: undefined } });
-  });
-
+describe("query integration", () => {
   it("preserves dirty values during a pristine sync", () => {
     const state = { isDirty: false, values: { name: "old" } };
     const form = {

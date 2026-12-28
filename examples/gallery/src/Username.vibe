@@ -20,6 +20,7 @@ const username = useField(form, 'username', {
     <label for="username">Username</label>
     <input id="username" name="username" v-model="username.value" @blur="username.handleBlur" :aria-invalid="username.invalid || undefined" aria-describedby="username-status" />
     <p id="username-status" role="status">{{ username.isValidating ? 'Checking…' : username.error }}</p>
+    <p role="alert">{{ form.error }}</p>
     <button type="submit" :disabled="username.isValidating">Continue</button>
   </form>
 </template>
