@@ -5,6 +5,7 @@ import type {
   FormAsyncValidateOrFn,
   FormValidateOrFn,
 } from "@tanstack/form-core";
+import { toValue, type MaybeRefOrGetter } from "@usevibejs/ui";
 import { useField, type VibeField } from "./field.ts";
 
 export interface VibeFieldArray<TItem> {
@@ -54,25 +55,25 @@ export function useFieldArray<
     TOnServer,
     TSubmitMeta
   >,
-  name: TName,
+  name: MaybeRefOrGetter<TName>,
 ): VibeFieldArray<ExtractItem<DeepValue<TFormData, TName>>> {
-  const field = useField({
+  const path = () => toValue(name) as never;
+  const field = useField(() => ({
     form,
-    name: name as never,
+    name: path(),
     mode: "array",
-  }) as unknown as VibeField<readonly ExtractItem<DeepValue<TFormData, TName>>[]>;
-  const path = name as never;
+  })) as unknown as VibeField<readonly ExtractItem<DeepValue<TFormData, TName>>[]>;
   return {
     field,
     get items() {
       return field.value;
     },
-    push: (item) => form.pushFieldValue(path, item as never),
-    remove: (index) => form.removeFieldValue(path, index),
-    insert: (index, item) => form.insertFieldValue(path, index, item as never),
-    move: (from, to) => form.moveFieldValues(path, from, to),
-    swap: (left, right) => form.swapFieldValues(path, left, right),
-    replace: (index, item) => form.replaceFieldValue(path, index, item as never),
+    push: (item) => form.pushFieldValue(path(), item as never),
+    remove: (index) => form.removeFieldValue(path(), index),
+    insert: (index, item) => form.insertFieldValue(path(), index, item as never),
+    move: (from, to) => form.moveFieldValues(path(), from, to),
+    swap: (left, right) => form.swapFieldValues(path(), left, right),
+    replace: (index, item) => form.replaceFieldValue(path(), index, item as never),
   };
 }
 
